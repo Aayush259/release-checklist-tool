@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/lib/generated/prisma/client";
+import { getReleaseStatus } from "@/lib/releaseStatus";
 
 export async function GET(
     request: NextRequest,
@@ -31,7 +32,6 @@ export async function PATCH(
         const {
             name,
             date,
-            status,
             githubPrsMerged,
             changelogUpdated,
             testsPassing,
@@ -50,6 +50,16 @@ export async function PATCH(
             return Response.json({ error: "Release not found" }, { status: 404 });
         }
 
+        const releaseSteps = {
+            githubPrsMerged: githubPrsMerged !== undefined ? Boolean(githubPrsMerged) : existing.githubPrsMerged,
+            changelogUpdated: changelogUpdated !== undefined ? Boolean(changelogUpdated) : existing.changelogUpdated,
+            testsPassing: testsPassing !== undefined ? Boolean(testsPassing) : existing.testsPassing,
+            githubReleaseCreated: githubReleaseCreated !== undefined ? Boolean(githubReleaseCreated) : existing.githubReleaseCreated,
+            deployedDemo: deployedDemo !== undefined ? Boolean(deployedDemo) : existing.deployedDemo,
+            testedDemo: testedDemo !== undefined ? Boolean(testedDemo) : existing.testedDemo,
+            deployedProduction: deployedProduction !== undefined ? Boolean(deployedProduction) : existing.deployedProduction,
+        };
+
         // Build update data object
         const updateData: Prisma.ReleaseUpdateInput = {};
         if (name !== undefined) updateData.name = name;
@@ -60,7 +70,7 @@ export async function PATCH(
             }
             updateData.date = parsedDate;
         }
-        if (status !== undefined) updateData.status = status;
+        updateData.status = getReleaseStatus(releaseSteps);
         if (githubPrsMerged !== undefined) updateData.githubPrsMerged = Boolean(githubPrsMerged);
         if (changelogUpdated !== undefined) updateData.changelogUpdated = Boolean(changelogUpdated);
         if (testsPassing !== undefined) updateData.testsPassing = Boolean(testsPassing);

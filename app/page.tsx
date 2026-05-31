@@ -2,19 +2,23 @@
 import ReleaseList from "@/components/ReleaseList";
 import { useEffect, useState } from "react";
 
+async function getReleases() {
+    const response = await fetch("/api/release");
+    if (!response.ok) {
+        throw new Error("Failed to fetch releases");
+    }
+
+    return response.json() as Promise<IRelease[]>;
+}
 
 export default function Home() {
     const [releases, setReleases] = useState<IRelease[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string>("");
 
-    const fetchReleases = async () => {
+    const refreshReleases = async () => {
         try {
-            const response = await fetch("/api/release");
-            if (!response.ok) {
-                throw new Error("Failed to fetch releases");
-            }
-            const data = await response.json();
+            const data = await getReleases();
             setReleases(data);
             setError("");
         } catch (error: unknown) {
@@ -34,15 +38,33 @@ export default function Home() {
                 const data = await response.json();
                 throw new Error(data.error || "Failed to delete release");
             }
-            // Refresh list
-            fetchReleases()
+            refreshReleases();
         } catch (error: unknown) {
             alert(error instanceof Error ? error.message : "Failed to delete release");
         }
     };
 
     useEffect(() => {
-        fetchReleases();
+        let shouldUpdate = true;
+
+        getReleases()
+            .then((data) => {
+                if (!shouldUpdate) return;
+                setReleases(data);
+                setError("");
+            })
+            .catch((error: unknown) => {
+                if (!shouldUpdate) return;
+                setError(error instanceof Error ? error.message : "Failed to fetch releases");
+            })
+            .finally(() => {
+                if (!shouldUpdate) return;
+                setLoading(false);
+            });
+
+        return () => {
+            shouldUpdate = false;
+        };
     }, []);
 
     return (

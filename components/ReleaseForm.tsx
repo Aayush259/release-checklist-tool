@@ -58,23 +58,9 @@ const ReleaseForm = ({ id, initialData }: ReleaseFormProps) => {
 
         setSaving(true);
 
-        // Auto-calculate status based on checklists checked count
-        const checkedCount = [
-            githubPrsMerged,
-            changelogUpdated,
-            testsPassing,
-            githubReleaseCreated,
-            deployedDemo,
-            testedDemo,
-            deployedProduction,
-        ].filter(Boolean).length;
-
-        const status = checkedCount === 7 ? "DONE" : checkedCount > 0 ? "ONGOING" : "PLANNED";
-
         const payload = {
             name,
             date,
-            status,
             githubPrsMerged,
             changelogUpdated,
             testsPassing,

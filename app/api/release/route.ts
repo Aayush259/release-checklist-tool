@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getReleaseStatus } from "@/lib/releaseStatus";
 
 export const runtime = "nodejs";
 
@@ -23,7 +24,6 @@ export async function POST(request: NextRequest) {
         const {
             name,
             date,
-            status,
             githubPrsMerged,
             changelogUpdated,
             testsPassing,
@@ -46,18 +46,22 @@ export async function POST(request: NextRequest) {
             return Response.json({ error: "Invalid date format" }, { status: 400 });
         }
 
+        const releaseSteps = {
+            githubPrsMerged: Boolean(githubPrsMerged),
+            changelogUpdated: Boolean(changelogUpdated),
+            testsPassing: Boolean(testsPassing),
+            githubReleaseCreated: Boolean(githubReleaseCreated),
+            deployedDemo: Boolean(deployedDemo),
+            testedDemo: Boolean(testedDemo),
+            deployedProduction: Boolean(deployedProduction),
+        };
+
         const newRelease = await prisma.release.create({
             data: {
                 name,
                 date: parsedDate,
-                status: status || "PLANNED",
-                githubPrsMerged: Boolean(githubPrsMerged),
-                changelogUpdated: Boolean(changelogUpdated),
-                testsPassing: Boolean(testsPassing),
-                githubReleaseCreated: Boolean(githubReleaseCreated),
-                deployedDemo: Boolean(deployedDemo),
-                testedDemo: Boolean(testedDemo),
-                deployedProduction: Boolean(deployedProduction),
+                status: getReleaseStatus(releaseSteps),
+                ...releaseSteps,
                 remarks: remarks || null,
             },
         });
