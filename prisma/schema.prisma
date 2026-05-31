@@ -1,0 +1,42 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ReleaseStatus {
+  PLANNED @map("planned")
+  ONGOING @map("ongoing")
+  DONE    @map("done")
+
+  @@map("release_status")
+}
+
+model Release {
+  id                    String        @id @default(cuid())
+  name                  String
+  date                  DateTime
+  status                ReleaseStatus @default(PLANNED)
+  githubPrsMerged       Boolean       @default(false) @map("github_prs_merged")
+  changelogUpdated      Boolean       @default(false) @map("changelog_updated")
+  testsPassing          Boolean       @default(false) @map("tests_passing")
+  githubReleaseCreated  Boolean       @default(false) @map("github_release_created")
+  deployedDemo          Boolean       @default(false) @map("deployed_demo")
+  testedDemo            Boolean       @default(false) @map("tested_demo")
+  deployedProduction    Boolean       @default(false) @map("deployed_production")
+  remarks               String?       @map("remarks")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  @@index([date])
+  @@index([status])
+  @@map("releases")
+}
